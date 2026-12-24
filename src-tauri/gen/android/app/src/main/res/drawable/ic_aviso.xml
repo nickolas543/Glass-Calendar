@@ -1,0 +1,5 @@
+<!-- Calendario con corazón en blanco, para la barra de avisos. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#fff" android:fillType="evenOdd"
+        android:pathData="M7,2.500a1,1 0 0,1 1,1V4.500h8V3.500a1,1 0 0,1 2,0V4.600A4,4 0 0,1 21,8.500V17a4,4 0 0,1 -4,4H7a4,4 0 0,1 -4,-4V8.500A4,4 0 0,1 6,4.600V3.500a1,1 0 0,1 1,-1zM12,18s4.500,-2.700 4.500,-5.800a2.450,2.450 0 0,0 -4.500,-1.350a2.450,2.450 0 0,0 -4.500,1.350C7.500,15.300 12,18 12,18z" />
+</vector>

@@ -6,6 +6,7 @@ import { time } from '../lib/dates.ts'
 import { uploadPhoto } from '../photo.ts'
 import { cloudMessage, newId, put, removeWithUndo, set, setSettings, useSettings, useStore } from '../store.ts'
 import { Account } from './Account.tsx'
+import { Reminders } from './Reminders.tsx'
 import { crossfade, getMotion, setMotion, type Motion } from '../lib/motion.ts'
 import { THEMES } from '../look.ts'
 import type { Settings as S } from '../types.ts'
@@ -48,6 +49,9 @@ export default function Settings() {
       <div className="field"><span className="grow">Formato de hora</span><Segmented label="Formato" value={s.h12 ? 1 : 0} onChange={(v) => setSettings({ h12: v === 1 })} options={[[1, '4 pm'], [0, '16:00']]} /></div>
       <label className="field"><span className="grow">Mi día empieza a las</span><select value={s.dayStart} onChange={(e) => setSettings({ dayStart: +e.target.value })}>{Array.from({ length: 12 }, (_, i) => i + 1).map((h) => <option key={h} value={h}>{time(h * 60, s.h12)}</option>)}</select></label>
       <div className="field"><span className="grow">Mostrar fin de semana</span><Toggle label="Mostrar fin de semana" on={s.weekend} onChange={(weekend) => setSettings({ weekend })} /></div>
+
+      <h2>Recordatorios</h2>
+      <Reminders />
 
       <h2>Categorías</h2>
       <Categories />

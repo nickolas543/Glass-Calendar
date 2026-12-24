@@ -5,6 +5,8 @@ export interface EventData {
   title: string; allDay: boolean; start: string; end: string
   emoji?: string; category?: string; location?: string; notes?: string
   repeat?: Repeat; skip?: string[]
+  /** Minutos antes de empezar en que avisa; -1 es no avisar. Si falta, vale lo elegido en Ajustes. */
+  remind?: number
 }
 export interface TaskData {
   title: string; done: boolean; week: string; order: number; minutes: number
@@ -40,6 +42,11 @@ export interface Settings {
   dayStart: number
   weekend: boolean
   view: View
+  remindEvents: number
+  remindTasks: boolean
+  remindSpecials: boolean
+  /** Hora de los avisos de la mañana. */
+  remindAt: number
 }
 export type View = 'day' | 'three' | 'week' | 'month' | 'agenda'
 export type Page = 'cal' | 'tasks' | 'habits' | 'us'

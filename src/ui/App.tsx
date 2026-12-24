@@ -5,6 +5,7 @@ import { inDays } from '../lib/dates.ts'
 import { burst, byKeys, enter, hushed, setMotion } from '../lib/motion.ts'
 import { nextSpecial } from '../lib/repeat.ts'
 import { useLook } from '../look.ts'
+import { offer } from '../notify.ts'
 import { draftNow, draftTask, set, useStore } from '../store.ts'
 import type { Page } from '../types.ts'
 import { Icon, IconButton, type IconName } from './bits.tsx'
@@ -57,6 +58,11 @@ function Shell() {
     if (alone.current && partner) burst(innerWidth / 2, innerHeight / 2, { hearts: true, n: 22, far: 4 })
     alone.current = !partner
   }, [partner])
+  // Se ofrece una vez, cuando ya se ve el calendario, y nunca encima de otra pregunta.
+  useEffect(() => {
+    const t = hushed() && !localStorage.getItem('asked') ? 0 : setTimeout(() => void offer((description, onClick) => toast('¿Activamos los recordatorios?', { description, duration: 20_000, action: { label: 'Activar', onClick } })), 4000)
+    return () => clearTimeout(t)
+  }, [])
   // Mucha gente apaga las animaciones de Windows sin saber que también apaga estas. Se pregunta una sola vez.
   useEffect(() => {
     if (!hushed() || localStorage.getItem('asked')) return

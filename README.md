@@ -34,6 +34,7 @@ The interface is in Spanish.
 
 - **Natural language:** type "Cena el viernes de 8 a 10 pm" and the event is filled in.
 - **Repeating events and tasks:** forever or between two dates. Each occurrence can be moved, completed or deleted on its own.
+- **Reminders:** events, tasks and special dates notify you even when the app is closed, on Windows and Android.
 - **Shared calendar:** one person invites the other with a single-use code that expires in 7 days.
 - **Scheduled notes:** write a note today, and the other person cannot see it until the day you choose.
 - **Shared notebook:** if both people write at the same time, the text from both is kept.
@@ -46,6 +47,7 @@ The interface is in Spanish.
 - **Smooth glass:** the blurred background of the large panels is drawn once on a canvas instead of being recalculated on every frame. Together with animations that run on the graphics card, this took the change to week view from 35% dropped frames to 2% on a 144 Hz desktop screen.
 - **Privacy in the database:** the app never reads the tables directly. It calls PostgreSQL functions that check who is asking, and row level security is enabled on every table.
 - **Conflict handling:** when two devices change the same item, the newest change wins. Notebook text is merged.
+- **Light reminders:** the interface works out the next 60 days of reminders and hands them to the system. Android sets one exact alarm at a time. On Windows the window really closes, and only a small process of about 30 MB stays by the clock.
 - **Tests on a real database:** the permission and sync tests run the actual migrations on PostgreSQL in memory, with no server needed.
 
 ## Tech stack

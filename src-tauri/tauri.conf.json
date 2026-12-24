@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Glass Calendar",
   "mainBinaryName": "Glass Calendar",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "identifier": "pe.nickolas.glasscalendar",
   "build": {
     "frontendDist": "../dist",

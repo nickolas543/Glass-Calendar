@@ -3,9 +3,10 @@ import { set, useStore } from './store.ts'
 
 declare global {
   interface Window {
-    Glass?: { bars(dark: boolean): void; insets(): string; share(text: string): void }
+    Glass?: { bars(dark: boolean): void; insets(): string; share(text: string): void; remind(plan: string): void; notifyState(): 'on' | 'ask' | 'off'; askNotify(): void; tryNotify(): void }
     glassInsets?(px: string): void
     glassBack?(): boolean
+    glassNotify?(): void
   }
 }
 

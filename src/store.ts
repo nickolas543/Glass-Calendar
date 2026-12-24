@@ -56,6 +56,7 @@ export const set = useStore.setState
 export const DEFAULTS: Settings = {
   mode: 'auto', theme: 'cielo', background: 'nubes', photo: 0, font: 'sistema', solid: false,
   firstDay: 1, hour: 56, h12: true, dayStart: 7, weekend: true, view: 'week',
+  remindEvents: 10, remindTasks: true, remindSpecials: true, remindAt: 8,
 }
 let lastRaw: unknown, lastSettings = DEFAULTS
 function settingsOf(s: State): Settings {

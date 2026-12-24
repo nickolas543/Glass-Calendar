@@ -72,6 +72,12 @@ test('una notita futura no se menciona hasta su día', async () => {
   assert.ok(!JSON.stringify(r).includes('n2'))
 })
 
+test('cada evento guarda cuándo avisa', async () => {
+  const a = await person('Ana')
+  for (const [i, remind] of [-1, 0, 10, 1440].entries()) assert.equal(await why(a, op('r' + i, 'event', false, { ...EV, remind })), undefined)
+  for (const [i, remind] of [-2, 1.5, 1e6, '10', null].entries()) assert.equal(await why(a, op('m' + i, 'event', false, { ...EV, remind })), 'bad')
+})
+
 test('no se aceptan datos con mala forma, y uno malo no detiene al resto', async () => {
   const [a] = await couple(), t = { title: 'Gym', done: false, week: '2026-12-21', order: 1.5, minutes: 60, date: '2026-12-22', repeat: { freq: 'week', interval: 1 }, doneOn: ['2026-12-22'] }
   const bad: [string, unknown][] = [

@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { useRef, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { addMonths, cap, dn, dow, ds, dt, duration, everyWeek, fmt, mins, weekStart } from '../lib/dates.ts'
+import { LEADS, leadName } from '../lib/remind.ts'
 import { deleteOcc, removeWithUndo, saveEvent, saveTask, set, useSettings, useStore, weekOf, type Editing } from '../store.ts'
 import type { EventData, Freq, Repeat, TaskData } from '../types.ts'
 import { EmojiPick, Icon, IconButton, Segmented, Sheet, Toggle, type CloseReason } from './bits.tsx'
@@ -104,6 +105,7 @@ function Form({ e, flush }: { e: Editing; flush: React.RefObject<(() => void) | 
 function EventFields({ d, set: up, series }: { d: EventData; set(d: EventData): void; series: boolean }) {
   const day = dn(d.start), m = mins(d.start), end = dn(d.end), endM = mins(d.end)
   const [more, setMore] = useState(!!(d.location || d.notes))
+  const near = (m: number) => (d.allDay && m > 0 && m < 1440 ? 0 : m), usual = near(useSettings().remindEvents)
   const len = (end - day) * 1440 + endM - m
   const start = (nd: number, nm: number) => up({ ...d, start: dt(nd, nm), end: dt(nd, nm + len) })
   return (
@@ -121,6 +123,9 @@ function EventFields({ d, set: up, series }: { d: EventData; set(d: EventData): 
       </div>
       <div className="field"><span className="grow">Todo el día</span><Toggle label="Todo el día" on={d.allDay} onChange={(allDay) => up({ ...d, allDay })} /></div>
       <RepeatField r={d.repeat} set={(repeat) => up({ ...d, repeat })} day={day} onDay={series ? undefined : (n) => start(n, m)} />
+      <label className="field"><Icon n="bell" size={18} /><span className="grow">Avisar</span>
+        <select value={near(d.remind ?? usual)} onChange={(x) => { const { remind: _, ...rest } = d; up(+x.target.value === usual ? rest : { ...rest, remind: +x.target.value }) }}>
+          {(d.allDay ? [-1, 0, 1440] : LEADS).map((n) => <option key={n} value={n}>{leadName(n, d.allDay)}</option>)}</select></label>
       {more ? (
         <>
           <label className="field"><Icon n="pin" size={18} /><input value={d.location ?? ''} onChange={(x) => up({ ...d, location: x.target.value })} placeholder="Lugar" aria-label="Lugar" maxLength={300} /></label>

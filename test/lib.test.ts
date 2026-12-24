@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { addMonths, dn, dow, ds, dt, time, weekStart } from '../src/lib/dates.ts'
 import { caret, merge } from '../src/lib/merge.ts'
 import { quick } from '../src/lib/parse.ts'
+import { alerts } from '../src/lib/remind.ts'
 import { bars, blocks, expand, isDone, shiftAll, shiftTask, starts, taskDays } from '../src/lib/repeat.ts'
 import type { Doc, EventData, TaskData } from '../src/types.ts'
 
@@ -100,4 +101,27 @@ test('texto natural', () => {
   assert.deepEqual(z('Gym todos los martes del 5 de enero al 2 de marzo'), ['Gym', '2027-01-05', null, [2], '2027-03-02'])
   assert.deepEqual(z('Curso cada lunes hasta el 15/2 a las 9'), ['Curso', '2026-12-28', 540, [1], '2027-02-15'])
   assert.ok(!quick('gym el martes', now).exact); assert.ok(quick('Examen 14 de febrero', now).exact)
+})
+
+test('recordatorios: qué se avisa y a qué hora', () => {
+  const s = { remindEvents: 10, remindTasks: true, remindSpecials: true, remindAt: 8, h12: true } as any, from = d('2026-12-21')
+  const plan = (events: Doc<'event'>[], tasks: Partial<TaskData>[] = [], specials: any[] = [], over = {}) => alerts(new Map(events.map((e) => [e.id, e])),
+    tasks.map((t, i) => ({ id: `t${i}`, kind: 'task', owner: 'a', at: 1, shared: false, data: { title: `T${i}`, done: false, week: '2026-12-21', order: 1, minutes: 30, ...t } }) as Doc<'task'>),
+    specials.map((x, i) => ({ id: `s${i}`, kind: 'special', owner: 'a', at: 1, shared: false, data: x }) as Doc<'special'>), { ...s, ...over }, from)
+    .map((a) => [a.at, a.until, a.title, a.body])
+  assert.deepEqual(plan([ev('Cita', { emoji: '☕', location: 'Café' })]), [['2026-12-21T08:50', '2026-12-21T09:00', '☕ Cita', 'Hoy a las 9 am · Café']])
+  assert.deepEqual(plan([ev('Ya', { remind: 0 }), ev('No', { remind: -1 })]), [['2026-12-21T09:00', '2026-12-21T09:10', 'Ya', 'Empieza ahora · 9 am']])
+  // Cruza la medianoche, y "a la 1" va en singular.
+  assert.deepEqual(plan([ev('Vuelo', { start: '2026-12-23T00:05', end: '2026-12-23T03:00' })]).map((x) => [x[0], x[3]]), [['2026-12-22T23:55', 'Mañana a las 12:05 am']])
+  assert.equal(plan([ev('Uno', { start: '2026-12-23T13:00', end: '2026-12-23T14:00' })])[0][3], 'Hoy a la 1 pm')
+  assert.equal(plan([ev('Once', { start: '2026-12-23T11:00', end: '2026-12-23T12:00' })])[0][3], 'Hoy a las 11 am')
+  assert.deepEqual(plan([ev('Viaje', { allDay: true, start: '2026-12-25T00:00', end: '2026-12-27T00:00', remind: 1440 })]).map((x) => [x[0], x[3]]), [['2026-12-24T08:00', 'Mañana, todo el día']])
+  // Repetidos: uno por vez, sin los días quitados, y solo dentro de los próximos 60 días.
+  const many = plan([ev('Gym', { repeat: { freq: 'day', interval: 1 }, skip: ['2026-12-22'] })])
+  assert.equal(many.length, 59); assert.ok(!many.some((x) => x[0].startsWith('2026-12-22')))
+  assert.deepEqual(plan([], [{ date: '2026-12-21' }, { date: '2026-12-21' }, { date: '2026-12-21', done: true }, { date: '2026-12-21', start: 600 }, {}]).map((x) => [x[0], x[2], x[3]]),
+    [['2026-12-21T08:00', 'Hoy tienes 2 tareas', 'T0 · T1'], ['2026-12-21T10:00', 'T3', 'Es hora de tu tarea · 10 am']])
+  assert.deepEqual(plan([], [], [{ title: 'Aniversario', emoji: '💍', date: '2024-12-24', yearly: true }]).map((x) => [x[0], x[3]]),
+    [['2026-12-21T08:00', 'En 3 días · 24 de diciembre'], ['2026-12-24T08:00', '¡Es hoy!']])
+  assert.deepEqual(plan([ev('Cita', {})], [{ date: '2026-12-21' }], [{ title: 'A', emoji: '', date: '2026-12-24', yearly: false }], { remindEvents: -1, remindTasks: false, remindSpecials: false }), [])
 })
