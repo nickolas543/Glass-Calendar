@@ -8,7 +8,7 @@ import { newId, put, removeWithUndo, useStore } from '../store.ts'
 import type { Doc, NoteData, SpecialData } from '../types.ts'
 import { EmojiPick, IconButton, Sheet, Toggle } from './bits.tsx'
 import { PadList } from './Pad.tsx'
-import { Invite } from './Account.tsx'
+import { Pair } from './Account.tsx'
 
 export default function Us() {
   const now = useStore((s) => s.today), me = useStore((s) => s.me)!, partner = useStore((s) => s.partner)
@@ -31,7 +31,7 @@ export default function Us() {
   return (
     <div className="page" ref={page}>
       <header className="page-head"><div><h1>Nosotros</h1><p>{partner ? `${me.name} y ${partner.name}` : 'Un espacio para los dos'}</p></div></header>
-      {!partner && <section className="card"><h2>Invita a tu persona</h2><Invite /></section>}
+      {!partner && <section className="card"><h2>Compartir el calendario</h2><Pair /></section>}
 
       <section>
         <div className="sec-head"><h2>Fechas especiales</h2><button type="button" className="btn small" onClick={() => setEdit('new')}>Agregar</button></div>

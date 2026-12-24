@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { requestReset, resendCode, resetPassword, cloudReady, signIn, signUp, verifyEmail } from '../cloud.ts'
-import { boot, enter, keepInvite, useStore } from '../store.ts'
+import { boot, enter, useStore } from '../store.ts'
 
 const ERRORS: Record<string, string> = {
   invalid_credentials: 'El correo o la contraseña no coinciden.',
@@ -18,13 +18,11 @@ export const authError = (e: unknown) => ERRORS[(e as Error).message] ?? (naviga
 
 /** Igual que minimum_password_length en supabase/config.toml. */
 const MIN = 8
-/** El código se puede escribir con guion, espacios o mayúsculas. */
-const plain = (code: string) => code.replace(/[^a-z0-9]/gi, '').toLowerCase()
 type Mode = 'login' | 'signup' | 'verify' | 'forgot' | 'reset'
 
 export default function Auth() {
   const offline = useStore((s) => s.phase === 'offline')
-  const [mode, setMode] = useState<Mode>('login'), [invite, setInvite] = useState<string | null>(null)
+  const [mode, setMode] = useState<Mode>('login')
   const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [code, setCode] = useState('')
   const [show, setShow] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState(''), [info, setInfo] = useState(''), [tries, setTries] = useState(0)
 
@@ -49,11 +47,9 @@ export default function Auth() {
         go('verify', `Falta confirmar tu correo. ${sent}`)
         return resendCode(mail)
       }
-      // Un código que quedó de un registro a medias no debe unir esta otra cuenta.
-      keepInvite('')
       await enter()
     },
-    async signup(name) { keepInvite(plain(invite ?? '')); if ((await signUp(name, mail, password)) === 'confirm') go('verify', sent); else await enter() },
+    async signup(name) { if ((await signUp(name, mail, password)) === 'confirm') go('verify', sent); else await enter() },
     async verify() { await verifyEmail(mail, code); await enter() },
     async forgot() {
       await requestReset(mail)
@@ -67,7 +63,6 @@ export default function Auth() {
     const name = String(new FormData(e.currentTarget).get('name') ?? '').trim()
     // Lo que falta, dicho con palabras: el botón nunca queda gris sin explicar por qué.
     const problem = mode === 'signup' && !name ? 'Escribe tu nombre.'
-      : mode === 'signup' && invite && plain(invite).length !== 10 ? 'El código de invitación tiene 10 letras y números. Revisa que esté completo.'
       : asksCode && code.length !== 6 ? 'El código tiene 6 números. Revisa tu correo.'
       : !asksCode && !/.@.+\../.test(mail) ? 'Escribe tu correo completo, por ejemplo nombre@gmail.com.'
       : mode === 'login' && !password ? 'Escribe tu contraseña.'
@@ -78,7 +73,7 @@ export default function Auth() {
   }
   const [title, text, action] = {
     login: ['Qué bueno verte', 'Entra para ver tu semana.', 'Entrar'],
-    signup: invite !== null ? ['Te estaban esperando 💙', 'Crea tu cuenta para entrar al calendario de los dos.', 'Crear mi cuenta'] : ['Hola 👋', 'Crea tu cuenta para empezar. Después podrás invitar a tu persona.', 'Crear mi cuenta'],
+    signup: ['Hola 👋', 'Crea tu cuenta para empezar. Después podrás compartir el calendario con tu persona.', 'Crear mi cuenta'],
     verify: ['Confirma tu correo', info, 'Confirmar'],
     forgot: ['Recupera tu acceso', 'Escribe tu correo y te enviaremos un código para crear una contraseña nueva.', 'Enviar código'],
     reset: ['Nueva contraseña', info, 'Guardar y entrar'],
@@ -96,8 +91,6 @@ export default function Auth() {
           <span className="pass"><input type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} maxLength={72} autoComplete={fresh ? 'new-password' : 'current-password'} />
             <button type="button" aria-pressed={show} aria-label="Mostrar contraseña" onClick={() => setShow(!show)}>{show ? 'Ocultar' : 'Ver'}</button></span>
           {fresh && <small>Al menos {MIN} caracteres</small>}</label>}
-        {mode === 'signup' && (invite === null ? <button type="button" className="link" onClick={() => setInvite('')}>Me invitaron: tengo un código</button>
-          : <label>Código de invitación<input className="code" value={invite} onChange={(e) => setInvite(e.target.value)} autoFocus autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="abcde-fghij" maxLength={20} /></label>)}
         {error && <p key={tries} className="error" role="alert">{error}</p>}
         <button className="btn primary" disabled={busy}>{busy ? 'Un momento…' : action}</button>
         {asksCode && <button type="button" className="link" disabled={busy} onClick={() => void attempt(async () => { await (mode === 'reset' ? requestReset(mail) : resendCode(mail)); setInfo('Listo, te enviamos otro código. Usa el más reciente.') })}>Enviar otro código</button>}

@@ -28,7 +28,9 @@ async function draw() {
     url = glass ?? ''
     box.replaceChildren(...(paper ? [paper] : []))
     box.toggleAttribute('data-painted', !!paper)
-    root.style.setProperty('--glass', glass ? `url(${glass})` : 'none')
+    // Sin dibujo también hace falta un fondo opaco: si no, el degradado del borde se vería en todo el panel.
+    if (glass || !src) root.style.setProperty('--glass', glass ? `url(${glass})` : 'var(--scene)')
+    else root.style.removeProperty('--glass')
     root.style.setProperty('--gw', `${w}px`)
     root.style.setProperty('--gh', `${h}px`)
   }

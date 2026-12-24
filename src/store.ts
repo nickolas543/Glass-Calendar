@@ -239,9 +239,6 @@ async function rounds() {
 }
 
 // ---------- Entrar y salir ----------
-const CODE = 'invitacion'
-/** El código de invitación se recuerda mientras la persona crea su cuenta y confirma su correo. */
-export const keepInvite = (code: string) => (code ? localStorage.setItem(CODE, code) : localStorage.removeItem(CODE))
 const INVITE_ERRORS: Record<string, string> = {
   invite_invalid: 'Esa invitación no es válida o ya venció. Pide una nueva.', invite_own: 'Ese código es el tuyo. Envíaselo a tu persona.',
   already_paired: 'Tu calendario ya es de dos.', space_full: 'Ya están los dos en el calendario.',
@@ -254,13 +251,7 @@ const blank = () => ({ partner: null, docs: emptyDocs(), inbox: [], rev: 0, epoc
 export async function enter() {
   const who = await cloud.session()
   if (!who) { set({ phase: 'auth' }); return }
-  const code = localStorage.getItem(CODE)
-  try { await cloud.rpc('open_space', { name: who.name, code }) } catch (e) {
-    if (!code || !INVITE_ERRORS[(e as Error).message]) throw e
-    toast.error(cloudMessage(e))
-    await cloud.rpc('open_space', { name: who.name })
-  }
-  localStorage.removeItem(CODE)
+  await cloud.rpc('open_space', { name: who.name })
   // Si en este equipo quedaron datos de esta misma cuenta, siguen; los de otra se descartan.
   const saved = await idb.load<Partial<State>>('state'), mine = saved?.me?.id === who.id
   if (!mine) await idb.clear()
@@ -304,7 +295,7 @@ export async function logout() {
   try { await cloud.signOut() } catch (e) { toast.error(cloudMessage(e)); return }
   await forget()
 }
-/** Usar un código de invitación desde Ajustes. */
+/** Usar el código que envió la otra persona, desde Nosotros o Ajustes. */
 export async function join(code: string) {
   if (get().outbox.length) await sync()
   await cloud.rpc('open_space', { name: get().me!.name, code })

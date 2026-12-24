@@ -34,6 +34,7 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --spring: linear(0, 0.03, 0.103, 0.202, 0.311, 0.421, 0.526, 0.621, 0.705, 0.776, 0.836, 0.884, 0.922, 0.952, 0.974, 0.99, 1.001, 1.008, 1.012, 1.015, 1.015, 1.015, 1.014, 1.012, 1); /* 500 ms, rebote 0.2: solo para lo que se arrastra o se celebra */
+  --glass: linear-gradient(var(--bg), var(--bg)); /* mientras se dibuja el vidrio: algo opaco tapa el canto de luz */
   --bg-hex: #c6dbe7;
   color-scheme: light;
 }
@@ -402,7 +403,7 @@ input.title { flex: 1; min-width: 0; background: none; padding: 4px 2px; font-si
 .auth label { display: grid; gap: 5px; width: 100%; text-align: left; font-weight: 560; font-size: .875rem; } .auth input { min-height: 46px; border-radius: 14px; font-size: 1rem; font-weight: 400; } .auth label small { color: var(--ink2); font-weight: 400; } .auth .btn { width: 100%; min-height: 48px; border-radius: 24px; } .auth p { color: var(--ink2); text-wrap: balance; } .auth .error { color: var(--danger); font-weight: 560; }
 .auth .link { padding: 4px 8px; margin-top: -4px; } .auth .pass { position: relative; display: block; } .auth .pass input { width: 100%; padding-right: 78px; } .auth .pass button { position: absolute; right: 6px; top: 5px; height: 36px; padding: 0 10px; border-radius: 10px; color: var(--ink2); font-size: .8125rem; font-weight: 560; }
 .auth .otp { width: 100%; text-align: center; font-size: 1.5rem !important; letter-spacing: .35em; text-indent: .35em; font-variant-numeric: tabular-nums; }
-.hint { color: var(--ink2); font-size: .8125rem; } .invite .hint, form.invite p { flex-basis: 100%; } form.invite input { flex: 1; min-width: 0; } .code { font-family: ui-monospace, monospace; user-select: all; } .link.quiet { color: var(--ink2); font-size: .8125rem; }
+.hint { color: var(--ink2); font-size: .8125rem; } .join { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); } .join p { flex-basis: 100%; } .join p b { display: block; color: var(--ink); font-weight: 600; } .join input { flex: 1 1 160px; } .join .error { color: var(--danger); font-weight: 560; } .code { font-family: ui-monospace, monospace; user-select: all; } .link.quiet { color: var(--ink2); font-size: .8125rem; }
 .custom footer { display: flex; justify-content: end; gap: 8px; } .custom > label { display: grid; gap: 6px; } .custom .error { color: var(--danger); font-weight: 560; } .btn.danger { color: var(--danger); }
 
 /* ---------- Celular ---------- */
@@ -529,7 +530,7 @@ input.title { flex: 1; min-width: 0; background: none; padding: 4px 2px; font-si
 .unfold { transform-origin: 50% 0; animation: unfold 760ms 200ms var(--ease-out) backwards; } .unfold .em { animation: pop-in 620ms 720ms var(--spring) backwards; } .unfold p { animation: rise-small 420ms 640ms var(--ease-out) backwards; }
 @keyframes unfold { from { opacity: 0; transform: perspective(900px) rotateX(-72deg) scale(.94); } to { opacity: 1; transform: none; } }
 .toast [data-description] { color: var(--ink2) !important; }
-.code.big { flex: 1; font-size: 1.5rem; letter-spacing: .06em; padding: 6px 2px; } .auth .code { text-align: center; }
+.code.big { flex: 1; font-size: 1.5rem; letter-spacing: .06em; padding: 6px 2px; }
 .sparks .love { width: auto; height: auto; margin: -10px; background: none; box-shadow: none; font-size: 19px; font-style: normal; line-height: 1; }
 
 /* Con el mouse, las cosas responden antes de tocarlas. */
