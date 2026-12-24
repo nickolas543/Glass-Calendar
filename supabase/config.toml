@@ -1,0 +1,35 @@
+# Se aplica al proyecto con: npx supabase config push
+# Muestra las diferencias y pregunta antes de cambiar nada.
+
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = []
+minimum_password_length = 8
+
+[auth.email]
+# Empieza apagado para poder correr `npm run nube:prueba`; `npm run correo:activar` lo enciende junto con el envío.
+enable_confirmations = true
+max_frequency = "1m0s"
+otp_length = 6
+otp_expiry = 900
+
+[auth.email.smtp]
+enabled = true
+host = "smtp.gmail.com"
+port = 465
+user = "tucorreo@gmail.com"
+pass = "env(GMAIL_APP_PASSWORD)"
+admin_email = "tucorreo@gmail.com"
+sender_name = "Glass Calendar"
+
+[auth.email.template.confirmation]
+subject = "{{ .Token }} es tu código para confirmar tu correo"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "{{ .Token }} es tu código para recuperar tu acceso"
+content_path = "./supabase/templates/recovery.html"
+
+# Correos por hora. Con 2, el valor inicial de Supabase, los códigos dejan de llegar enseguida.
+[auth.rate_limit]
+email_sent = 30

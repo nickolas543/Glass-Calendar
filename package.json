@@ -1,0 +1,41 @@
+{
+  "name": "glass-calendar",
+  "private": true,
+  "version": "1.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "demo": "node scripts/demo.mjs",
+    "check": "tsc --noEmit",
+    "test": "node --test test/*.test.ts",
+    "build": "tsc --noEmit && vite build",
+    "nube:prueba": "node scripts/prueba-nube.mjs",
+    "correo:activar": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/activar-correo.ps1",
+    "tauri": "tauri",
+    "desktop:build": "tauri build",
+    "android:llave": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/android-llave.ps1",
+    "android:build": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/android-build.ps1"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.10.0",
+    "@fontsource-variable/lora": "^5.3.1",
+    "@fontsource-variable/nunito": "^5.3.1",
+    "@fontsource-variable/quicksand": "^5.3.1",
+    "@supabase/supabase-js": "^2.121.0",
+    "clsx": "^2.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sonner": "^2.0.8",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "supabase": "^3.8.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}

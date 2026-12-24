@@ -1,0 +1,18 @@
+node_modules/
+dist/
+data/
+target/
+*.log
+*.local
+.env
+
+# Instaladores y llave de firma
+/release
+keystore.properties
+*.jks
+
+# Estado local de Supabase
+supabase/.temp/
+supabase/.branches/
+
+src-tauri/gen/schemas/
