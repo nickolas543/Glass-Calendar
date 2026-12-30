@@ -53,6 +53,17 @@ export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 export const longDay = (n: number) => cap(fmt(n, { weekday: 'long', day: 'numeric', month: 'long' }))
 /** "Todos los martes", "Todos los sábados" */
 export const everyWeek = (n: number) => { const d = fmt(n, { weekday: 'long' }); return `Todos los ${d}${d.endsWith('s') ? '' : 's'}` }
+/** "De lunes a sábado", "Lunes, miércoles y viernes", "Lun, mar, jue y sáb" */
+export function daysName(days: number[]) {
+  if (days.length === 7) return 'Todos los días'
+  // Se recorren de lunes a domingo; el 4 de enero de 1970 fue domingo (día 3).
+  const list = [1, 2, 3, 4, 5, 6, 0].filter((d) => days.includes(d)), name = (d: number, weekday: 'long' | 'short' = 'long') => fmt(3 + d, { weekday })
+  if (list.length === 1) return everyWeek(3 + list[0])
+  const row = list.every((d, i) => !i || (d || 7) === list[i - 1] + 1)
+  if (row && list.length > 2) return `De ${name(list[0])} a ${name(list.at(-1)!)}`
+  const names = list.map((d) => name(d, list.length > 3 ? 'short' : 'long'))
+  return cap(`${names.slice(0, -1).join(', ')} y ${names.at(-1)}`)
+}
 export const shortDay = (n: number) => fmt(n, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')
 
 export function time(m: number, h12: boolean) {

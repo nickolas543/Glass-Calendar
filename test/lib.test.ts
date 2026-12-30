@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { addMonths, dn, dow, ds, dt, time, weekStart } from '../src/lib/dates.ts'
+import { addMonths, daysName, dn, dow, ds, dt, time, weekStart } from '../src/lib/dates.ts'
 import { caret, merge } from '../src/lib/merge.ts'
 import { quick } from '../src/lib/parse.ts'
 import { alerts } from '../src/lib/remind.ts'
-import { bars, blocks, expand, isDone, shiftAll, shiftTask, starts, taskDays } from '../src/lib/repeat.ts'
-import type { Doc, EventData, TaskData } from '../src/types.ts'
+import { bars, begin, blocks, expand, flipDay, isDone, shiftAll, shiftTask, starts, taskDays } from '../src/lib/repeat.ts'
+import type { Doc, EventData, Repeat, TaskData } from '../src/types.ts'
 
 const d = dn
 const list = (s: string, r: any, a: string, b: string) => starts(d(s), r, d(a), d(b)).map(ds)
@@ -71,6 +71,27 @@ test('tareas que se repiten', () => {
   assert.deepEqual(o.map((x) => [x.key, x.repeats, x.done]), [[`g|${d('2027-01-05')}`, true, false]])
   const r = shiftTask(gym, d('2027-01-05'), { ...gym, date: '2027-01-06' }) // de martes a miércoles
   assert.deepEqual([r.date, r.week, r.skip, r.doneOn], ['2026-12-23', '2026-12-21', ['2026-12-30'], ['2026-12-23']])
+})
+
+test('elegir los días, como en una alarma', () => {
+  const lun = d('2026-12-28'), week: Repeat = { freq: 'week', interval: 1, until: '2027-03-16' }
+  const six = [2, 3, 4, 5, 6].reduce((r, k) => flipDay(r, lun, k), week)
+  assert.deepEqual(six, { ...week, days: [1, 2, 3, 4, 5, 6] })
+  assert.deepEqual(starts(lun, six, lun, lun + 8).map((n) => n - lun), [0, 1, 2, 3, 4, 5, 7, 8])
+  assert.deepEqual([2, 3, 4, 5, 6].reduce((r, k) => flipDay(r, lun, k), six), week) // vuelve a ser solo los lunes
+  assert.equal(flipDay(week, lun, 1), week) // siempre queda un día
+  assert.deepEqual(begin(lun - 1, { ...week, days: [2, 4], until: '2026-12-27' }), [lun + 1, { ...week, days: [2, 4], until: '2026-12-29' }])
+  assert.deepEqual([[1], [0], [1, 2, 3, 4, 5, 6], [1, 3, 5], [0, 6], [0, 5, 6], [1, 2, 4, 6], [0, 1, 2, 3, 4, 5, 6]].map(daysName),
+    ['Todos los lunes', 'Todos los domingos', 'De lunes a sábado', 'Lunes, miércoles y viernes', 'Sábado y domingo', 'De viernes a domingo', 'Lun, mar, jue y sáb', 'Todos los días'])
+  const t: TaskData = { title: 'MVP', done: false, week: '2026-12-28', order: 1, minutes: 60, date: '2026-12-28', repeat: six, doneOn: ['2026-12-28', '2026-12-29'] }
+  const pick = (r: TaskData) => [r.date, r.repeat!.days, r.doneOn]
+  // Empezar el miércoles no cambia los días ni lo ya hecho.
+  assert.deepEqual(pick(shiftTask(t, lun, { ...t, date: '2026-12-30' })), ['2026-12-30', [1, 2, 3, 4, 5, 6], t.doneOn])
+  // Quitar el lunes: la serie empieza el martes.
+  assert.deepEqual(pick(shiftTask(t, lun, { ...t, repeat: flipDay(six, lun, 1) })), ['2026-12-29', [2, 3, 4, 5, 6], t.doneOn])
+  // Arrastrar los martes al miércoles deja los jueves en su sitio.
+  const two = { ...t, date: '2026-12-29', repeat: { ...week, days: [2, 4] }, doneOn: ['2026-12-29', '2026-12-31'] }
+  assert.deepEqual(pick(shiftTask(two, lun + 8, { ...two, date: '2027-01-06' }, true)), ['2026-12-30', [3, 4], ['2026-12-30', '2026-12-31']])
 })
 
 test('la libreta conserva lo que escriben los dos', () => {

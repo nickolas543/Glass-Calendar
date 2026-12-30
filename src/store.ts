@@ -6,7 +6,7 @@ import { dn, dt, ds, everyWeek, fmt, mins, today, weekStart } from './lib/dates.
 import * as idb from './lib/idb.ts'
 import { merge as blend } from './lib/merge.ts'
 import { arrive, vanish } from './lib/motion.ts'
-import { isDone, shiftAll, shiftTask } from './lib/repeat.ts'
+import { begin, isDone, plain, shiftAll, shiftTask } from './lib/repeat.ts'
 import type { Doc, EventData, Kind, Kinds, Occ, PadData, Page, Person, Repeat, Settings, TaskData, View } from './types.ts'
 
 const KINDS: Kind[] = ['event', 'task', 'category', 'habit', 'habitlog', 'mood', 'special', 'note', 'pad', 'settings']
@@ -330,8 +330,8 @@ const askScope = (verb: string, what: string) => new Promise<Scope | null>((reso
 })
 
 /** Cambiar cómo se repite ya dice a cuáles afecta: la fecha límite, a toda la serie; otra frecuencia, de aquí en adelante. */
-const scopeOf = (old: Repeat, now: Repeat): Scope | null => {
-  const rule = (r: Repeat) => `${r.freq} ${r.interval} ${r.days ?? ''}`
+const scopeOf = (old: Repeat, now: Repeat, day: number): Scope | null => {
+  const rule = (r: Repeat) => `${r.freq} ${r.interval} ${plain(r, day).days ?? ''}`
   return rule(old) !== rule(now) ? 'next' : old.until !== now.until ? 'all' : null
 }
 
@@ -342,16 +342,19 @@ function stopSeries<K extends 'event' | 'task'>(kind: K, old: Doc<K>, day: numbe
 }
 
 /** Guarda un evento. Si se repite, pregunta a cuáles aplicar el cambio. Devuelve false si se canceló. */
-export async function saveEvent(id: string | undefined, occ: Occ | undefined, data: EventData, shared: boolean) {
+export async function saveEvent(id: string | undefined, occ: Occ | undefined, data: EventData, shared: boolean, drag = false) {
   const old = id ? get().docs.event.get(id) : undefined
-  if (!old) { put('event', id ?? newId(), data, { shared }); return true }
-  if (!old.data.repeat || !occ) { put('event', old.id, { ...data, skip: old.data.skip }, { shared }); return true }
+  if (!old?.data.repeat || !occ) {
+    const day = dn(data.start), [d, repeat] = data.repeat ? begin(day, data.repeat) : [day]
+    put('event', id ?? newId(), { ...data, start: dt(d, mins(data.start)), end: dt(dn(data.end) + d - day, mins(data.end)), repeat, skip: old?.data.skip }, { shared })
+    return true
+  }
   const first = dn(old.data.start)
   if (!data.repeat) { stopSeries('event', old, occ.day, first, data, shared); return true }
-  let scope = scopeOf(old.data.repeat, data.repeat) ?? await askScope('Cambiar', 'evento')
+  let scope = scopeOf(old.data.repeat, data.repeat, occ.day) ?? await askScope('Cambiar', 'evento')
   if (!scope) return false
   if (scope === 'next' && occ.day <= first) scope = 'all'
-  if (scope === 'all') put('event', old.id, shiftAll(old.data, occ.day, data), { shared })
+  if (scope === 'all') put('event', old.id, shiftAll(old.data, occ.day, data, drag), { shared })
   else if (scope === 'one') {
     const { repeat: _r, skip: _s, ...single } = data
     put('event', old.id, { ...old.data, skip: [...(old.data.skip ?? []), ds(occ.day)] })
@@ -359,7 +362,7 @@ export async function saveEvent(id: string | undefined, occ: Occ | undefined, da
   } else {
     put('event', old.id, { ...old.data, repeat: { ...old.data.repeat, until: ds(occ.day - 1) } })
     const rest = { ...old.data, start: dt(occ.day, 0), skip: old.data.skip?.filter((d) => dn(d) > occ.day) }
-    put('event', newId(), shiftAll(rest, occ.day, data), { shared })
+    put('event', newId(), shiftAll(rest, occ.day, data, drag), { shared })
   }
   return true
 }
@@ -372,22 +375,26 @@ function tidy(t: TaskData): TaskData {
 }
 
 /** Guarda una tarea. Igual que con los eventos: si se repite, pregunta a cuáles aplicar el cambio. */
-export async function saveTask(id: string | undefined, occ: Occ | undefined, data: TaskData, shared: boolean) {
+export async function saveTask(id: string | undefined, occ: Occ | undefined, data: TaskData, shared: boolean, drag = false) {
   const old = id ? get().docs.task.get(id) : undefined
-  if (!old?.data.repeat || !occ) { put('task', id ?? newId(), tidy(data), { shared }); return true }
+  if (!old?.data.repeat || !occ) {
+    const [d, repeat] = data.repeat && data.date ? begin(dn(data.date), data.repeat) : []
+    put('task', id ?? newId(), { ...tidy(data), ...(d !== undefined && { date: ds(d), week: weekOf(d), repeat }) }, { shared })
+    return true
+  }
   const first = dn(old.data.date!), single = tidy({ ...data, repeat: undefined, done: isDone(old.data, occ.day) })
   if (!data.repeat || !data.date) { stopSeries('task', old, occ.day, first, single, shared); return true }
-  let scope = scopeOf(old.data.repeat, data.repeat) ?? await askScope('Cambiar', 'tarea')
+  let scope = scopeOf(old.data.repeat, data.repeat, occ.day) ?? await askScope('Cambiar', 'tarea')
   if (!scope) return false
   if (scope === 'next' && occ.day <= first) scope = 'all'
-  if (scope === 'all') put('task', old.id, tidy(shiftTask(old.data, occ.day, data)), { shared })
+  if (scope === 'all') put('task', old.id, tidy(shiftTask(old.data, occ.day, data, drag)), { shared })
   else if (scope === 'one') {
     put('task', old.id, { ...old.data, skip: [...(old.data.skip ?? []), ds(occ.day)] })
     put('task', newId(), single, { shared })
   } else {
     const later = (d: string) => dn(d) >= occ.day
     put('task', old.id, { ...old.data, repeat: { ...old.data.repeat, until: ds(occ.day - 1) } })
-    put('task', newId(), tidy(shiftTask({ ...old.data, date: ds(occ.day), skip: old.data.skip?.filter(later), doneOn: old.data.doneOn?.filter(later) }, occ.day, data)), { shared })
+    put('task', newId(), tidy(shiftTask({ ...old.data, date: ds(occ.day), skip: old.data.skip?.filter(later), doneOn: old.data.doneOn?.filter(later) }, occ.day, data, drag)), { shared })
   }
   return true
 }
@@ -415,7 +422,7 @@ export async function moveOcc(occ: Occ, day: number, min: number | null, length?
   if (occ.type === 'task') {
     const t = get().docs.task.get(occ.id)!, { start, ...rest } = t.data, minutes = length ?? t.data.minutes
     if (t.data.date && day === occ.day && (min ?? undefined) === start && minutes === t.data.minutes) return true
-    const ok = await saveTask(occ.id, occ, { ...rest, date: ds(day), week: weekOf(day), ...(min !== null && { start: min }), minutes }, t.shared)
+    const ok = await saveTask(occ.id, occ, { ...rest, date: ds(day), week: weekOf(day), ...(min !== null && { start: min }), minutes }, t.shared, true)
     // Recién se le puso día: buen momento para ofrecer que se quede cada semana.
     if (ok && !t.data.date) offerWeekly('task', occ.id)
     return ok
@@ -435,7 +442,7 @@ export async function moveOcc(occ: Occ, day: number, min: number | null, length?
     next.end = dt(day, min + (length ?? old))
   }
   if (next.start === dt(occ.day, mins(data.start)) && next.end === dt(occ.endDay, mins(data.end)) && next.allDay === data.allDay) return true
-  return saveEvent(occ.id, occ, next, shared)
+  return saveEvent(occ.id, occ, next, shared, true)
 }
 
 /** Las tareas se agrupan por el lunes de su semana, sin importar qué día elija cada quien para empezarla. */
@@ -446,12 +453,12 @@ export function openOcc(o: Occ, anchor?: DOMRect) {
   const { docs } = get()
   if (o.type === 'task') {
     const t = docs.task.get(o.id)
-    if (t) set({ editing: { type: 'task', id: t.id, occ: o, data: t.data.repeat ? { ...t.data, date: ds(o.day), week: weekOf(o.day) } : t.data, shared: t.shared, anchor } })
+    if (t) set({ editing: { type: 'task', id: t.id, occ: o, data: t.data.repeat ? { ...t.data, date: ds(o.day), week: weekOf(o.day), repeat: plain(t.data.repeat, o.day) } : t.data, shared: t.shared, anchor } })
     return
   }
   const e = docs.event.get(o.id)
   if (e) set({ editing: { type: 'event', id: e.id, occ: o, shared: e.shared, anchor,
-    data: { ...e.data, start: dt(o.day, mins(e.data.start)), end: dt(o.endDay, mins(e.data.end)) } } })
+    data: { ...e.data, start: dt(o.day, mins(e.data.start)), end: dt(o.endDay, mins(e.data.end)), ...(e.data.repeat && { repeat: plain(e.data.repeat, o.day) }) } } })
 }
 
 export function draftEvent(day: number, min: number | null, length = 60, anchor?: DOMRect, more: Partial<EventData> = {}) {

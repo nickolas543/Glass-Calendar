@@ -374,7 +374,7 @@ input.title { flex: 1; min-width: 0; background: none; padding: 4px 2px; font-si
 .field { display: flex; align-items: center; gap: 10px; min-height: 38px; } .field > .icon { color: var(--ink2); } .field small { display: block; color: var(--ink2); line-height: 1.3; }
 .field > input { flex: 0 1 auto; } label.field > .icon + input { flex: 1; } .field select { max-width: 60%; }
 .custom { display: grid; gap: 10px; padding: 12px; border-radius: 16px; background: var(--pane); } .custom input, .custom select { background: var(--pane); } .custom input[type='number'] { width: 62px; } .custom .field { min-height: 0; } .custom .seg button { padding: 0 8px; }
-.wd { display: flex; gap: 6px; } .wd button { width: 34px; height: 34px; border-radius: 50%; background: var(--pane); font-weight: 560; text-transform: uppercase; font-size: .82rem; } .wd [aria-pressed='true'] { background: var(--key); color: var(--on-key); }
+.wd { display: grid; grid-template-columns: repeat(7, minmax(0, 40px)); justify-content: space-between; gap: 4px; } .wd button { aspect-ratio: 1; padding: 0; border-radius: 50%; background: var(--pane); font-weight: 560; text-transform: uppercase; font-size: .82rem; } .wd [aria-pressed='true'] { background: var(--key); color: var(--on-key); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; } .chip { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 12px; border-radius: 16px; background: var(--pane); font-size: .86rem; font-weight: 530; }
 .chip[aria-checked='true'] { background: var(--ebg); color: var(--eink); box-shadow: inset 0 0 0 1.5px var(--edot); } .ideas .chip { background: var(--ebg); color: var(--eink); min-height: 40px; }
 .form footer { display: flex; align-items: center; gap: 8px; padding-top: 6px; }

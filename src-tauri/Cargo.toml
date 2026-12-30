@@ -1,6 +1,6 @@
 [package]
 name = "glass-calendar"
-version = "1.0.3"
+version = "1.0.4"
 description = "Glass Calendar: el calendario de los dos"
 edition = "2024"
 

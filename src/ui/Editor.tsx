@@ -1,8 +1,9 @@
 import clsx from 'clsx'
 import { useRef, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
-import { addMonths, cap, dn, dow, ds, dt, duration, everyWeek, fmt, mins, weekStart } from '../lib/dates.ts'
+import { addMonths, cap, daysName, dn, dow, ds, dt, duration, fmt, mins, weekStart } from '../lib/dates.ts'
 import { LEADS, leadName } from '../lib/remind.ts'
+import { flipDay, weekdays } from '../lib/repeat.ts'
 import { deleteOcc, removeWithUndo, saveEvent, saveTask, set, useSettings, useStore, weekOf, type Editing } from '../store.ts'
 import type { EventData, Freq, Repeat, TaskData } from '../types.ts'
 import { EmojiPick, Icon, IconButton, Segmented, Sheet, Toggle, type CloseReason } from './bits.tsx'
@@ -137,15 +138,15 @@ function EventFields({ d, set: up, series }: { d: EventData; set(d: EventData): 
 }
 
 const UNIT: Record<Freq, [string, string]> = { day: ['día', 'días'], week: ['semana', 'semanas'], month: ['mes', 'meses'], year: ['año', 'años'] }
-/** Un toque la deja cada semana. Lo demás (otra frecuencia, de tal día a tal día) aparece solo si hace falta. */
+/** Un toque la deja cada semana y ahí mismo se tocan los días, como en una alarma. Lo demás aparece solo si hace falta. */
 function RepeatField({ r, set: to, day, onDay }: { r?: Repeat; set(r: Repeat | undefined): void; day: number; /** Falta al editar una repetición suelta: ahí el inicio de la serie no se toca. */ onDay?(day: number): void }) {
   const { firstDay } = useSettings()
-  const [custom, setCustom] = useState(!!r && (r.interval > 1 || (r.days?.length ?? 0) > 1))
-  const first = weekStart(day, firstDay), days = r?.days ?? [dow(day)]
+  const [custom, setCustom] = useState(!!r && r.interval > 1)
+  const first = weekStart(day, firstDay), days = r ? weekdays(r, day) : []
   return (
     <>
-      <div className="field"><Icon n="repeat" size={18} /><span className="grow">{!r || (r.freq === 'week' && !custom) ? everyWeek(day) : 'Se repite'}</span>
-        <Toggle label={everyWeek(day)} on={!!r} onChange={(on) => { setCustom(false); to(on ? { freq: 'week', interval: 1 } : undefined) }} /></div>
+      <div className="field"><Icon n="repeat" size={18} /><span className="grow">{!r ? 'Repetir' : r.freq === 'week' && r.interval === 1 ? daysName(days) : 'Se repite'}</span>
+        <Toggle label="Repetir" on={!!r} onChange={(on) => { setCustom(false); to(on ? { freq: 'week', interval: 1 } : undefined) }} /></div>
       {r && (
         <div className="custom">
           <label className="field"><span className="grow">Cada cuánto</span>
@@ -154,16 +155,15 @@ function RepeatField({ r, set: to, day, onDay }: { r?: Repeat; set(r: Repeat | u
               setCustom(v === 'custom')
               to(v === 'custom' ? r : { freq: v as Freq, interval: 1, until: r.until })
             }}>
-              <option value="week">Cada {fmt(day, { weekday: 'long' })}</option><option value="day">Cada día</option>
+              <option value="week">Cada semana</option><option value="day">Cada día</option>
               <option value="month">Cada mes, el {fmt(day, { day: 'numeric' })}</option><option value="year">Cada año</option><option value="custom">A mi manera…</option>
             </select></label>
           {custom && <span>Cada <input type="number" min={1} max={99} value={r.interval} aria-label="Cada cuántos" onChange={(x) => to({ ...r, interval: Math.max(1, Math.min(99, Math.round(+x.target.value) || 1)) })} />
             <select value={r.freq} aria-label="Unidad" onChange={(x) => to({ ...r, freq: x.target.value as Freq, days: undefined })}>
               {(Object.keys(UNIT) as Freq[]).map((f) => <option key={f} value={f}>{UNIT[f][r.interval === 1 ? 0 : 1]}</option>)}</select></span>}
-          {custom && r.freq === 'week' && <div className="wd">{Array.from({ length: 7 }, (_, i) => first + i).map((n) => {
-            const k = dow(n), on = days.includes(k)
-            return <button key={k} type="button" aria-pressed={on} aria-label={fmt(n, { weekday: 'long' })}
-              onClick={() => { const next = on ? days.filter((x) => x !== k) : [...days, k].sort(); if (next.length) to({ ...r, days: next }) }}>{fmt(n, { weekday: 'narrow' })}</button>
+          {r.freq === 'week' && <div className="wd" role="group" aria-label="Días en que se repite">{Array.from({ length: 7 }, (_, i) => first + i).map((n) => {
+            const k = dow(n)
+            return <button key={k} type="button" aria-pressed={days.includes(k)} aria-label={cap(fmt(n, { weekday: 'long' }))} onClick={() => to(flipDay(r, day, k))}>{fmt(n, { weekday: 'narrow' })}</button>
           })}</div>}
           <Segmented label="Hasta cuándo" value={r.until ? 1 : 0} options={[[0, 'Para siempre'], [1, onDay ? 'De un día a otro' : 'Hasta una fecha']]} onChange={(v) => to({ ...r, until: v ? ds(addMonths(day, 3)) : undefined })} />
           {r.until && <div className="when">
@@ -183,13 +183,22 @@ function TaskFields({ d, set: up, series }: { d: TaskData; set(d: TaskData): voi
     const { date: _d, start: _s, repeat: _r, ...rest } = d
     up(n === null ? rest : { ...d, date: ds(n), week: weekOf(n) })
   }
+  // Si se repite cada semana, tocar un día lo suma o lo quita. Si no, la tarea se cambia a ese día.
+  const r = d.repeat?.freq === 'week' ? d.repeat : undefined, day = d.date ? dn(d.date) : 0
+  const lit = (n: number) => (r ? weekdays(r, day).includes(dow(n)) && (series || (n >= day && (!r.until || ds(n) <= r.until))) : d.date === ds(n))
+  const pick = (n: number) => {
+    if (!r) return at(n)
+    const repeat = lit(n) || !weekdays(r, day).includes(dow(n)) ? flipDay(r, day, dow(n)) : r
+    // Encender un día anterior al inicio adelanta el inicio, con los mismos días de antes.
+    up(!lit(n) && !series && n < day ? { ...d, date: ds(n), week: weekOf(n), repeat: { ...repeat, days: weekdays(repeat, day) } } : { ...d, repeat })
+  }
   const options = [15, 30, 45, 60, 90, 120, 180, 240]
   return (
     <>
-      <div className="daypick" role="radiogroup" aria-label="Día">
-        <button type="button" role="radio" aria-checked={!d.date} onClick={() => at(null)}><small>Sin</small>día</button>
+      <div className="daypick" role={r ? 'group' : 'radiogroup'} aria-label={r ? 'Días' : 'Día'}>
+        <button type="button" role={r ? 'checkbox' : 'radio'} aria-checked={!d.date} onClick={() => at(null)}><small>Sin</small>día</button>
         {Array.from({ length: 7 }, (_, i) => from + i).map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={d.date === ds(n)} aria-label={cap(fmt(n, { weekday: 'long', day: 'numeric' }))} onClick={() => at(n)}>
+          <button key={n} type="button" role={r ? 'checkbox' : 'radio'} aria-checked={lit(n)} aria-label={cap(fmt(n, { weekday: 'long', day: 'numeric' }))} onClick={() => pick(n)}>
             <small>{fmt(n, { weekday: 'narrow' })}</small>{fmt(n, { day: 'numeric' })}</button>
         ))}
       </div>

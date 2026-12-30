@@ -139,24 +139,53 @@ export function bars(occs: Occ[], from: number, n: number, onlyLong: boolean): B
 }
 const lastDay = (o: Occ) => (!o.allDay && o.endMin === 0 && o.endDay > o.day ? o.endDay - 1 : o.endDay)
 
-/** Al mover una serie de martes a miércoles, sus días también se corren. */
-const turn = (r: Repeat | undefined, was: Repeat | undefined, k: number) => (r?.freq === 'week' && r.days && k % 7 && r.days.join() === was?.days?.join()
-  ? { ...r, days: r.days.map((d) => (((d + k) % 7) + 7) % 7).sort() } : r)
-
-/** Lo mismo que `shiftAll`, para una tarea. */
-export function shiftTask(orig: TaskData, occDay: number, next: TaskData): TaskData {
-  const k = dn(next.date!) - occDay, s = dn(orig.date!) + k, move = (d: string) => ds(dn(d) + k)
-  return { ...next, date: ds(s), week: ds(weekStart(s, 1)), skip: orig.skip?.map(move), doneOn: orig.doneOn?.map(move), repeat: turn(next.repeat, orig.repeat, k) }
+/** Días de la semana en que toca, contando el del inicio si no se eligió otro. */
+export const weekdays = (r: Repeat, day: number) => (r.days?.length ? r.days : [dow(day)])
+/** Si solo toca el día del inicio no hace falta anotarlo: así, al cambiar la fecha, el día la sigue. */
+export function plain(r: Repeat, day: number): Repeat {
+  const { days, ...rest } = r
+  return days?.length === 1 && days[0] === dow(day) ? rest : r
+}
+/** Pone o quita un día de la semana. Siempre queda al menos uno. */
+export function flipDay(r: Repeat, day: number, k: number): Repeat {
+  const has = weekdays(r, day), next = has.includes(k) ? has.filter((x) => x !== k) : [...has, k].sort()
+  return next.length ? plain({ ...r, days: next }, day) : r
+}
+/** La serie empieza en el primer día elegido, y nunca termina antes de empezar. */
+export function begin(day: number, r: Repeat): [number, Repeat] {
+  if (r.freq === 'week' && r.days?.length) while (!r.days.includes(dow(day))) day++
+  return [day, r.until && r.until < ds(day) ? { ...r, until: ds(day) } : r]
 }
 
-/** Mueve todo el evento, repeticiones incluidas, `k` días y le pone el horario de `next`. */
-export function shiftAll(orig: EventData, occDay: number, next: EventData): EventData {
-  const k = dn(next.start) - occDay
-  const s = dn(orig.start) + k
-  const span = dn(next.end) - dn(next.start)
-  return {
-    ...next, start: dt(s, mins(next.start)), end: dt(s + span, mins(next.end)),
-    skip: orig.skip?.map((d) => ds(dn(d) + k)),
-    repeat: turn(next.repeat, orig.repeat, k),
-  }
+interface Series { skip?: string[]; doneOn?: string[]; repeat?: Repeat }
+/**
+ * Lleva la repetición del día `from` al día `to`. Si toca un solo día por semana, se corre la serie entera.
+ * Si toca varios, solo cambia ese día; y al elegir desde cuándo empieza (`first` sin arrastrar), los días no cambian.
+ */
+function slide(orig: Series, first: number, from: number, to: number, next: Repeat | undefined, drag: boolean) {
+  const k = to - from, was = orig.repeat, same = next?.freq === 'week' && next.days?.join() === was?.days?.join()
+  let day = first + k, repeat = next, move = (d: number) => d + k
+  const several = next?.freq === 'week' && (next.days?.length ?? 0) > 1
+  if (several && from === first && !drag) move = (d) => d
+  else if (several && same && k % 7) {
+    const a = dow(from), b = dow(to)
+    repeat = { ...next, days: [...new Set(next.days!.map((d) => (d === a ? b : d)))].sort() }
+    day = dow(first) === a ? first + Math.min(k, 0) : first
+    move = (d) => (dow(d) === a ? d + k : d)
+  } else if (same && next.days && k % 7) repeat = { ...next, days: next.days.map((d) => (((d + k) % 7) + 7) % 7) }
+  if (repeat) [day, repeat] = begin(day, repeat)
+  const dates = (l?: string[]) => l && [...new Set(l.map((d) => ds(move(dn(d)))))]
+  return { day, repeat, skip: dates(orig.skip), doneOn: dates(orig.doneOn) }
+}
+
+/** Lo mismo que `shiftAll`, para una tarea. */
+export function shiftTask(orig: TaskData, occDay: number, next: TaskData, drag = false): TaskData {
+  const { day, ...rest } = slide(orig, dn(orig.date!), occDay, dn(next.date!), next.repeat, drag)
+  return { ...next, ...rest, date: ds(day), week: ds(weekStart(day, 1)) }
+}
+
+/** Mueve todo el evento, repeticiones incluidas, y le pone el horario de `next`. */
+export function shiftAll(orig: EventData, occDay: number, next: EventData, drag = false): EventData {
+  const { day, repeat, skip } = slide(orig, dn(orig.start), occDay, dn(next.start), next.repeat, drag)
+  return { ...next, start: dt(day, mins(next.start)), end: dt(day + dn(next.end) - dn(next.start), mins(next.end)), skip, repeat }
 }

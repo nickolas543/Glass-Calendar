@@ -33,7 +33,7 @@ The interface is in Spanish.
 ## Features
 
 - **Natural language:** type "Cena el viernes de 8 a 10 pm" and the event is filled in.
-- **Repeating events and tasks:** forever or between two dates. Each occurrence can be moved, completed or deleted on its own.
+- **Repeating events and tasks:** tap the days of the week like in an alarm, forever or between two dates. Each occurrence can be moved, completed or deleted on its own.
 - **Reminders:** events, tasks and special dates notify you even when the app is closed, on Windows and Android.
 - **Shared calendar:** one person invites the other with a single-use code that expires in 7 days.
 - **Scheduled notes:** write a note today, and the other person cannot see it until the day you choose.
